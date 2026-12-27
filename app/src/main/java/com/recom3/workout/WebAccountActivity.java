@@ -62,7 +62,7 @@ public final class WebAccountActivity extends Activity {
                         public void signIn(String username, char[] password) throws IOException { web.login(username, password); }
                     }, address, secret, keep);
                     WorkoutSync.get(WebAccountActivity.this).retrySaved(); return message;
-                } }, secret);
+                } }, secret, true);
             }
         });
         retry = button(form, "Sync now (ICE3 first)", new View.OnClickListener() {
@@ -147,7 +147,8 @@ public final class WebAccountActivity extends Activity {
         remember.setEnabled(!busy && vault.available()); email.setEnabled(!busy); password.setEnabled(!busy);
         logout.setEnabled(!busy && !web.owner().isEmpty());
     }
-    private void execute(final Job job, final char[] secret) {
+    private void execute(Job job, char[] secret) { execute(job, secret, false); }
+    private void execute(final Job job, final char[] secret, final boolean closeAfterSuccess) {
         error = ""; stickyError = false;
         busy = true; controls(); status.setText("Working…");
         worker.execute(new Runnable() {
@@ -163,7 +164,12 @@ public final class WebAccountActivity extends Activity {
                 final boolean persistent = issue;
                 handler.post(new Runnable() { public void run() {
                     if (isFinishing()) return;
-                    busy = false; controls();
+                    busy = false;
+                    if (closeAfterSuccess && !persistent) {
+                        Toast.makeText(WebAccountActivity.this, result == null ? "Signed in" : result, Toast.LENGTH_SHORT).show();
+                        finish(); return;
+                    }
+                    controls();
                     error = result == null ? "" : result; stickyError = persistent; errorStatus = web.status(); update();
                 } });
             }

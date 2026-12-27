@@ -18,7 +18,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.recom3.workout/.WorkoutActivity
 ```
 
-The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.19 / code 20 is available locally at `build/installer/Recom3Workout-0.1.19-api16.apk`. Building it does not install it or authorize a device update.
+The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.20 / code 21 is available locally at `build/installer/Recom3Workout-0.1.20-api16.apk`. Building it does not install it or authorize a device update.
 
 Recom3Workout also provides a RIF installation package through the private release workflow. Distribution artifacts are generated locally and are not automatically installed or published. The catalog thumbnail is a transparent 64 × 64 PNG in `docs/recom3workout.png`.
 
@@ -52,7 +52,9 @@ Version **0.1.17 / code 18** gives the account form explicit light input backgro
 
 Version **0.1.18 / code 19** adds the verified public ISRG Root X1 CA to Workout's HTTPS trust, alongside the device's existing roots. A Blade API 22 test identified a missing trust anchor; an anonymous request using the corrected client then reached the API and received the expected HTTP 401. Certificate-chain, validity and hostname checks remain enabled. A subsequent user login downloaded a routine and opened its existing review screen. Real result upload remains unverified. See [the certificate source and scope](docs/direct-wifi-sync.md#legacy-android-https-trust).
 
-Version **0.1.19 / code 20** adds **Remember account (encrypted)**. It is off by default and stores both fields only after successful sign-in. On a supported device, reopening the account screen fills the email and masked password; press Sign in to authenticate again when needed. Unchecking the option or choosing **Forget saved account** erases the remembered fields while retaining the current token. **Sign out** removes both. The encrypted record uses an Android Keystore key; no plaintext password fallback is provided. Remembering is disabled on the original API 16 Jet, whose existing token-based login remains available. Keystore support requires API 19+ and compatible device providers; physical Blade save/reopen testing is pending. See [the storage and compatibility details](docs/direct-wifi-sync.md#optional-remembered-account).
+Version **0.1.19 / code 20** adds **Remember account (encrypted)**. It is off by default and stores both fields only after successful sign-in. On a supported device, reopening the account screen fills the email and masked password; press Sign in to authenticate again when needed. Unchecking the option or choosing **Forget saved account** erases the remembered fields while retaining the current token. **Sign out** removes both. The encrypted record uses an Android Keystore key; no plaintext password fallback is provided. Remembering is disabled on the original API 16 Jet, whose existing token-based login remains available. Keystore support requires API 19+ and compatible device providers. See [the storage and compatibility details](docs/direct-wifi-sync.md#optional-remembered-account).
+
+Version **0.1.20 / code 21** returns to Workout automatically after a successful sign-in. Authentication errors and remembering failures stay visible in the account screen. An authorized Blade API 22 test restored the remembered account after an app update/process restart, submitted through the normal autofilled form, and returned automatically to Workout. No credential fields were read or exported by the test. This validates the tested account flow; result upload and broader input/hardware compatibility remain separate checks.
 
 ## Controls
 

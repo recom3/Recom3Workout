@@ -255,6 +255,24 @@ previous 439. These cover successful-login gating, buffer cleanup, round trips, 
 records, invalid/corrupt/oversized records, unavailable/wrong keys, encrypted
 backup recovery, default-off/opt-out, logout failure handling, key deletion and
 retention of tokens/workouts during Forget. The app compiles against API 16.
-The native Blade Keystore save/reopen path and checkbox usability remain pending:
-the user requested that Workout stay closed and the display remain off during
-preparation, so this candidate has not been installed or opened on the device.
+During preparation the glasses stayed closed/off at the user's request. Later,
+explicit authorization allowed installing 0.1.19 on Blade API 22. Its remembering
+option was enabled, and the user completed a login with that option checked.
+
+## Login completion follow-up
+
+Version **0.1.20 / code 21** closes the account Activity after a successful login
+and any requested remembered-account operation. A brief success notice accompanies
+the return to Workout. Authentication errors and storage warnings keep the form
+open. The password input is cleared when submitting; the optional encrypted record
+is separate from that visible field. Forget and Sign out retain their explicit
+status messages and do not silently reopen a login.
+
+On the authorized Blade, a data-preserving update/process restart followed by a
+fresh account-screen opening restored the remembering checkbox through successful
+vault load. Submitting the normal app-autofilled form then authenticated and
+returned automatically to Workout. Only checkbox/button/status metadata was
+inspected; email/password fields and private files were not read or exported.
+This verifies the native Keystore-backed remembered account across that update
+and the login completion behavior. It does not validate result upload, device
+power-loss durability or the unavailable remembered-password feature on API 16.
