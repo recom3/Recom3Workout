@@ -1,5 +1,15 @@
 # Direct Wi-Fi fallback
 
+UI follow-up **0.1.17 / code 18**: account inputs use explicit light backgrounds
+and dark text with a focus outline, labels and 18sp lettering. Only this activity
+uses Holo Light for a compatible cursor and buttons. IME fullscreen extraction is
+disabled and the soft keyboard does not open automatically on activity entry.
+This follows a Blade test where Android confirmed a focused EditText, a live input
+connection and a recognized Bluetooth keyboard, while the user could not see typed
+characters. Contrast is a suspected cause, not a proven diagnosis. The 0.1.16 APK
+installed and opened on Blade API 22 over Wi-Fi; successful text entry, real login,
+TLS and cloud synchronization remain unconfirmed until the user repeats the test.
+
 Workout 0.1.16 / versionCode 17 adds an optional direct client of the existing
 Recom3 API. Java 7, min/target API 16, Recon OBJECT, sensor detection, local
 calibration, session/CSV formats and ROUTINE_V2 remain in place. No server, ICE3,

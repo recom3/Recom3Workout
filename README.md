@@ -18,7 +18,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.recom3.workout/.WorkoutActivity
 ```
 
-The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.16 / code 17 is available locally at `build/installer/Recom3Workout-0.1.16-api16.apk`. Building it does not install it or authorize a device update.
+The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.17 / code 18 is available locally at `build/installer/Recom3Workout-0.1.17-api16.apk`. Building it does not install it or authorize a device update.
 
 Recom3Workout also provides a RIF installation package through the private release workflow. Distribution artifacts are generated locally and are not automatically installed or published. The catalog thumbnail is a transparent 64 × 64 PNG in `docs/recom3workout.png`.
 
@@ -47,6 +47,8 @@ Version **0.1.15 / code 16** connects the existing dynamic-result outbox to Reco
 The offline workout remains available without a login. **Menu → Sign in to Recom3 Web (Wi-Fi)** opens a native email/password form. Signing in explicitly enables pending-result upload to that account and saves its bearer token privately; the password is not saved. ICE3 remains the first route. When its bridge does not respond and the glasses have active Wi-Fi, Workout uses the existing Recom3 HTTPS API to download the negotiated dynamic routine and upload original v1/v2 result bytes. New routines still require the existing review/acceptance screen and never replace an active workout.
 
 The account screen includes **Sync now** and **Sign out**. Startup, completion, connectivity changes and a foreground one-minute retry trigger bounded attempts. A successful cloud receipt displays **Stored on Recom3 Web**, separately from **Stored in ICE3 · phone local**. Expired credentials require sign-in again; results remain local. See [Wi-Fi fallback, account boundaries and validation](docs/direct-wifi-sync.md) for conflict recovery and device limitations. The generic Android client is intended to support a future Blade port; Blade hardware, keyboard access and TLS connectivity have not been validated.
+
+Version **0.1.17 / code 18** gives the account form explicit light input backgrounds, dark text, larger lettering and a visible focus outline. Its separate Holo Light theme supplies a matching cursor and buttons while leaving the workout HUD unchanged. Fullscreen extracted editing is disabled; the external keyboard can type without opening the soft keyboard automatically. This addresses a Blade report of focused fields with unreadable input; on-device text entry and server login still need confirmation.
 
 ## Controls
 

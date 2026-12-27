@@ -4,8 +4,11 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.InputType;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import java.io.IOException;
 import java.util.concurrent.*;
@@ -26,18 +29,20 @@ public final class WebAccountActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         web = WorkoutSync.get(this).web();
         ScrollView scroll = new ScrollView(this);
         LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(12, 4, 12, 8);
         scroll.setBackgroundColor(android.graphics.Color.rgb(8, 29, 39)); scroll.addView(form);
         TextView title = text("RECOM3 WEB · WI-FI FALLBACK", 17); form.addView(title);
         form.addView(text("ICE3 first. Sign in to send pending results to this account and download its routine over Wi-Fi.", 13));
-        email = new EditText(this); email.setTextColor(android.graphics.Color.WHITE); email.setHintTextColor(android.graphics.Color.LTGRAY);
-        email.setHint("Recom3 email"); email.setSingleLine(true); email.setTextSize(14); email.setSaveEnabled(false);
-        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS); form.addView(email);
-        password = new EditText(this); password.setTextColor(android.graphics.Color.WHITE); password.setHintTextColor(android.graphics.Color.LTGRAY);
-        password.setHint("Password (never saved)"); password.setSingleLine(true); password.setTextSize(14); password.setSaveEnabled(false);
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        form.addView(text("Email", 14));
+        email = input("Recom3 email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI); form.addView(email);
+        form.addView(text("Password", 14));
+        password = input("Password (never saved)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         password.setFilters(new android.text.InputFilter[] { new android.text.InputFilter.LengthFilter(50) }); form.addView(password);
         status = text("", 13); form.addView(status);
         login = button(form, "Sign in & enable Wi-Fi", new View.OnClickListener() {
@@ -56,6 +61,24 @@ public final class WebAccountActivity extends Activity {
         });
         button(form, "Back to Workout", new View.OnClickListener() { public void onClick(View view) { finish(); } });
         setContentView(scroll); update();
+    }
+    private EditText input(String hint, int type) {
+        final EditText field = new EditText(this);
+        field.setInputType(type); field.setSingleLine(true); field.setTextSize(18); field.setSaveEnabled(false);
+        field.setTextColor(Color.rgb(8, 29, 39)); field.setHintTextColor(Color.rgb(65, 85, 95));
+        field.setHint(hint); field.setCursorVisible(true);
+        field.setHighlightColor(Color.rgb(76, 227, 155)); field.setMinHeight(48);
+        field.setBackgroundDrawable(inputBackground(false)); field.setPadding(12, 8, 12, 8);
+        field.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View view, boolean focused) { field.setBackgroundDrawable(inputBackground(focused)); }
+        });
+        return field;
+    }
+    private GradientDrawable inputBackground(boolean focused) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.rgb(241, 249, 252)); background.setCornerRadius(4);
+        background.setStroke(2, focused ? Color.rgb(76, 227, 155) : Color.rgb(160, 193, 205));
+        return background;
     }
     private TextView text(String value, int size) { TextView view = new TextView(this); view.setText(value); view.setTextSize(size); view.setTextColor(android.graphics.Color.WHITE); return view; }
     private Button button(LinearLayout parent, String title, View.OnClickListener action) {
