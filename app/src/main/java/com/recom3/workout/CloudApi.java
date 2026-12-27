@@ -5,7 +5,7 @@ import java.net.URL;
 import java.util.Map;
 import javax.net.ssl.HttpsURLConnection;
 
-/** Fixed HTTPS origin, bounded original bytes, default platform trust and hostname verification. */
+/** Fixed HTTPS origin, bounded bytes, platform PKIX plus a verified legacy CA, normal hostname checks. */
 final class CloudApi {
     static final String BASE = "https://www.recom3.com/api/";
     static final String ROUTINE_TYPE = "application/vnd.recom3.workout-routine+json; version=2";
@@ -23,7 +23,7 @@ final class CloudApi {
     CloudApi() { this(new Connections() {
         public HttpsURLConnection open(URL url) throws IOException {
             HttpsURLConnection c = (HttpsURLConnection) url.openConnection();
-            c.setSSLSocketFactory(new WorkoutTls(c.getSSLSocketFactory())); return c;
+            c.setSSLSocketFactory(new WorkoutTls(WorkoutTrust.factory())); return c;
         }
     }); }
     CloudApi(Connections connections) { this.connections = connections; }

@@ -93,6 +93,7 @@ public final class WebAccountActivity extends Activity {
                 String message = null;
                 try { job.run(); }
                 catch (CloudApi.Failure failure) { message = failure.http == 401 ? "Sign-in failed · check email/password" : "Web unavailable · try again"; }
+                catch (javax.net.ssl.SSLException failure) { message = "HTTPS certificate/secure connection failed"; }
                 catch (IOException failure) { message = "Connection/account unavailable · check Wi-Fi and sign in again"; }
                 catch (SecurityException failure) { message = "Network/storage permission unavailable"; }
                 finally { if (secret != null) java.util.Arrays.fill(secret, '\0'); }

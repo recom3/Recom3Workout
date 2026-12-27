@@ -145,5 +145,44 @@ Blade is a portability target, **not validated hardware support**. This change
 does not implement its launcher, input SDK or sensor adaptation. Readability,
 on-device keyboard/pairing, physical controls, Wi-Fi/TLS login, routine preview,
 live fallback and independently verified real cloud upload remain acceptance work.
-No connected glasses are installed, opened, reset or modified for this change.
-The previously pending real workout is not accessed or marked synchronized.
+The original 0.1.16 implementation did not update a device. Subsequent explicitly
+authorized UI/HTTPS testing installed candidates on a separate Blade API 22.
+The previously pending Jet workout is not accessed or marked synchronized.
+
+## Legacy Android HTTPS trust
+
+Version **0.1.18 / code 19** addresses a reproduced Blade TLS failure:
+`SSLHandshakeException / CertPathValidatorException: Trust anchor for certification
+path not found`. The device was already on Wi-Fi; its clock matched the PC.
+An anonymous HTTPS request using the original client failed before receiving HTTP.
+No account credentials, bearer or session data were used by this diagnostic.
+
+The server's public chain was independently validated by Windows and led to ISRG
+Root X1 through the current Let's Encrypt intermediate/cross-signed chain. The
+root was downloaded separately from the [official CA publication](https://letsencrypt.org/certs/isrgrootx1.pem)
+and checked against its [published certificate identity](https://letsencrypt.org/certificates/):
+SHA-256 `96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6`.
+Only this public root is bundled in WorkoutTrust; there is no private key, server
+leaf pin or downloaded executable trust policy.
+
+Workout's per-connection SSL factory preserves the platform roots and adds the
+verified root using the platform X509 TrustManagerFactory/PKIX implementation.
+The normal certificate-chain validation is performed by either the platform or
+supplementary manager, with explicit certificate validity checks. Unknown chains
+still fail. Default hostname verification and TLS 1.2/1.3 restrictions remain.
+No global SSL defaults, system CA store, other application or network settings
+are modified. The fixed API origin and bearer/redirect rules are unchanged.
+
+With the same corrected trust factory on the physical Blade, the anonymous HTTPS
+request returned **401**, as expected without a token. This establishes trusted
+HTTPS reachability to the API. It does not establish correct account credentials,
+authenticated login, a downloaded routine or a stored real workout. Those remain
+separate user tests. The account screen now distinguishes TLS failures from its
+generic connection/account error. Original Jet TLS acceptance remains untested.
+
+The final 0.1.18 code passed **439 local checks**: the prior 423 and 16 offline
+trust-composition checks, including preservation of global SSL/hostname defaults,
+platform trust, rejection of unrelated CA paths, missing chain/auth data and
+delegation failures. The APK compiles against API 16, retains its signing
+certificate and verifies v1 without testOnly/debuggable. It was installed with
+data-preserving replacement on the authorized Blade. Real login is still pending.
