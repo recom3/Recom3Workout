@@ -18,7 +18,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.recom3.workout/.WorkoutActivity
 ```
 
-The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The test APK for version 0.1.15 / code 16 is available locally at `build/installer/Recom3Workout-0.1.15-api16.apk`.
+The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.16 / code 17 is available locally at `build/installer/Recom3Workout-0.1.16-api16.apk`. Building it does not install it or authorize a device update.
 
 Recom3Workout also provides a RIF installation package through the private release workflow. Distribution artifacts are generated locally and are not automatically installed or published. The catalog thumbnail is a transparent 64 × 64 PNG in `docs/recom3workout.png`.
 
@@ -42,6 +42,12 @@ Workout now supports bounded routines with 1–8 data-defined repetition exercis
 
 Version **0.1.15 / code 16** connects the existing dynamic-result outbox to Recon OBJECT. Each result first requires the exact ICE3 capability response, then a matching durable receipt for the original saved bytes. **Stored in ICE3** means local phone storage; server upload is independent. Menu → **Retry results** retries saved results without starting another workout. Oversized, incompatible, timed-out or failed deliveries remain local. See [the result negotiation and receipt contract](docs/results-v2-sync.md). The existing ICE3 v1 circuit and routine acceptance are preserved. See [the exact development contract, storage and limitations](docs/dynamic-exercises.md). No new server endpoint or downloaded executable code is involved. This release does not establish Dips detection accuracy.
 
+## Optional direct Wi-Fi synchronization (0.1.16 / code 17)
+
+The offline workout remains available without a login. **Menu → Sign in to Recom3 Web (Wi-Fi)** opens a native email/password form. Signing in explicitly enables pending-result upload to that account and saves its bearer token privately; the password is not saved. ICE3 remains the first route. When its bridge does not respond and the glasses have active Wi-Fi, Workout uses the existing Recom3 HTTPS API to download the negotiated dynamic routine and upload original v1/v2 result bytes. New routines still require the existing review/acceptance screen and never replace an active workout.
+
+The account screen includes **Sync now** and **Sign out**. Startup, completion, connectivity changes and a foreground one-minute retry trigger bounded attempts. A successful cloud receipt displays **Stored on Recom3 Web**, separately from **Stored in ICE3 · phone local**. Expired credentials require sign-in again; results remain local. See [Wi-Fi fallback, account boundaries and validation](docs/direct-wifi-sync.md) for conflict recovery and device limitations. The generic Android client is intended to support a future Blade port; Blade hardware, keyboard access and TLS connectivity have not been validated.
+
 ## Controls
 
 The app accepts the same Select/OK key events as Recom3Ghost. Use the Jet's directional touchpad swipes or equivalent D-pad inputs. [Recon Jet owner manual](https://fccid.io/m/895259af0d76fda203311f4ed5b2657f051e1a39543cc581d18ee9abe695fe49.pdf)
@@ -56,6 +62,7 @@ The app accepts the same Select/OK key events as Recom3Ghost. Use the Jet's dire
 | Congrats | Left/Right or Up/Down changes summary pages. OK starts a new workout after CSV export succeeds. If export is pending, OK retries it. Back returns to the HUD for review. |
 | Routine review | Left/Right changes exercise (1/N is the first of N exercises), Up/Down scrolls sets, OK accepts the whole routine, Back keeps it for later. |
 | Replace synced routine | OK permits one valid incoming routine to replace the saved context for two minutes; Back cancels. The current workout stays unchanged. |
+| Recom3 Web account | Use the native keyboard or a paired keyboard to enter email/password, then select Sign in & enable Wi-Fi. DPAD/OK selects fields and buttons; the form scrolls. Sync now retries, Sign out removes the credential while keeping workouts, and Back returns. |
 
 Set completion saves the result, pauses counting and automatically prepares the next set with a zero counter. After the last set of an exercise, the app selects the next unfinished exercise in routine order, skipping completed exercises and wrapping as needed. The legacy cycle is Squats → Push-ups → Pull-ups → Squats. Press **OK** when ready to start each set. Left/Right can still select an exercise while paused. The fallback is three sets with targets of 8 pull-ups, 12 squats or 10 push-ups per set. Completed sets, exercise goals and the active workout survive relaunch. Keep the app in the foreground while detecting or recording.
 

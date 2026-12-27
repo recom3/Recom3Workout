@@ -17,6 +17,9 @@ final class WorkoutSync implements SyncBatch.Observer {
     private final SyncBatch batch;
     private final ReconWorkoutTransport transport;
     private final DynamicResults dynamic;
+    private final DirectWebSync web;
+    private final ConcurrentHashMap<String, Boolean> webStored = new ConcurrentHashMap<String, Boolean>();
+    private final ConcurrentHashMap<String, String> legacyNotices = new ConcurrentHashMap<String, String>();
     private final ConcurrentHashMap<String, DynamicDelivery.State> dynamicStates = new ConcurrentHashMap<String, DynamicDelivery.State>();
     private final java.util.Map<String, DynamicDelivery.Attempt> revisions = new java.util.HashMap<String, DynamicDelivery.Attempt>();
     private boolean retryScheduled, retryAgain;
@@ -31,15 +34,50 @@ final class WorkoutSync implements SyncBatch.Observer {
         return instance;
     }
     private WorkoutSync(Context context) {
+        this(context, null, null);
+    }
+    WorkoutSync(Context context, CloudApi api, DirectWebSync.Wifi wifi) {
         files = context.getFilesDir();
         queue = new SyncQueue(files);
         dynamic = new DynamicResults(files);
+        web = api == null ? new DirectWebSync(context) : new DirectWebSync(context, api, wifi);
         transport = new ReconWorkoutTransport(context, new Runnable() {
             public void run() { retrySaved(); }
         });
-        batch = new SyncBatch(queue, transport, this);
+        batch = new SyncBatch(queue, new SyncBatch.Transport() {
+            public boolean sendAndAwait(SyncQueue.Entry entry, int request, long timeoutMs) throws IOException, InterruptedException {
+                if (web.confirmed(entry.id, entry.hash)) { webStored.put(entry.id, true); return true; }
+                boolean stored = false;
+                if (!web.bound(entry.id)) {
+                    try { stored = transport.sendAndAwait(entry, request, timeoutMs); }
+                    catch (IOException unavailable) { /* Try the optional Wi-Fi route. */ }
+                    catch (SecurityException unavailable) { /* A Blade may have no Recon bridge. */ }
+                }
+                if (stored) { legacyNotices.remove(entry.id); return true; }
+                DynamicDelivery.State result = web.configured() ? web.upload(entry.id, entry.hash, entry.json.getBytes("UTF-8"), null)
+                        : web.wifiAvailable() ? DynamicDelivery.State.LOGIN_REQUIRED : DynamicDelivery.State.NO_WIFI;
+                legacyNotices.put(entry.id, result.label);
+                if (result == DynamicDelivery.State.CLOUD_STORED) {
+                    webStored.put(entry.id, true); return true;
+                }
+                return false;
+            }
+        }, this);
+        context.registerReceiver(new android.content.BroadcastReceiver() {
+            public void onReceive(Context ignored, android.content.Intent intent) { retrySaved(); }
+        }, new android.content.IntentFilter("android.net.conn.CONNECTIVITY_CHANGE"));
     }
-    public void state(String id, SyncQueue.State state) { states.put(id, state); }
+    DirectWebSync web() { return web; }
+    String legacyStatus(String id) { return webStored.containsKey(id) ? "Stored on Recom3 Web"
+            : state(id) == SyncQueue.State.SYNCED ? "Stored in ICE3 · phone local"
+            : legacyNotices.containsKey(id) ? legacyNotices.get(id) : web.status(); }
+    public void state(String id, SyncQueue.State state) {
+        states.put(id, state);
+        if (state == SyncQueue.State.SYNCED) {
+            try { if (web.stored(id)) webStored.put(id, true); }
+            catch (IOException unavailable) { /* Do not invent a server confirmation. */ }
+        } else webStored.remove(id);
+    }
     SyncQueue.State state(String id) {
         SyncQueue.State state = states.get(id);
         return state == null ? SyncQueue.State.PENDING : state;
@@ -167,14 +205,23 @@ final class WorkoutSync implements SyncBatch.Observer {
                     if (!saved.complete()) { dynamicStates.put(entry.id, DynamicDelivery.State.LOCAL); continue; }
                     if (saved.legacy()) { dynamicStates.put(entry.id, DynamicDelivery.State.ERROR); continue; }
                 }
-                if (dynamic.confirmed(entry)) { dynamicStates.put(entry.id, DynamicDelivery.State.STORED); continue; }
+                synchronized (revision) {
+                    if (!revision.valid() || !dynamic.current(entry)) continue;
+                    if (web.confirmed(entry.id, entry.hash)) { dynamicStates.put(entry.id, DynamicDelivery.State.CLOUD_STORED); continue; }
+                    if (dynamic.confirmed(entry)) { dynamicStates.put(entry.id, DynamicDelivery.State.STORED); continue; }
+                }
                 long remaining = (deadline - System.nanoTime()) / 1000000L;
                 if (remaining <= 0 || attempts++ >= 20) break;
                 dynamicStates.put(entry.id, DynamicDelivery.State.SENDING);
                 DynamicDelivery.State result;
-                try { result = DynamicDelivery.send(dynamic, entry, transport, revision, Math.min(10000L, remaining)); }
+                try { result = web.bound(entry.id) ? DynamicDelivery.State.PENDING
+                        : DynamicDelivery.send(dynamic, entry, transport, revision, Math.min(10000L, remaining)); }
                 catch (IOException failure) { result = DynamicDelivery.State.ERROR; }
                 catch (SecurityException failure) { result = DynamicDelivery.State.ERROR; }
+                if (result != DynamicDelivery.State.STORED && revision.valid() && dynamic.current(entry) && web.configured())
+                    result = web.upload(entry.id, entry.hash, entry.bytes(), revision);
+                else if (result != DynamicDelivery.State.STORED && revision.valid() && web.wifiAvailable())
+                    result = DynamicDelivery.State.LOGIN_REQUIRED;
                 synchronized (revision) {
                     if (revision.valid()) dynamicStates.put(entry.id, result);
                 }
@@ -196,6 +243,15 @@ final class WorkoutSync implements SyncBatch.Observer {
         } catch (IOException failure) { Log.w("WorkoutIce3Sync", "Sync pending; local results retained"); }
         catch (SecurityException failure) { Log.w("WorkoutIce3Sync", "Sync unavailable; local results retained"); }
         catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+        if (Thread.currentThread().isInterrupted()) return;
+        if (web.shouldDownload()) {
+            boolean available = false;
+            try { available = transport.bridgeAvailable(1500); }
+            catch (IOException unavailable) { /* Direct HTTPS remains available. */ }
+            catch (SecurityException unavailable) { /* No stock Recon service on Blade. */ }
+            catch (InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+            web.download(available, false);
+        }
     }
 
 }

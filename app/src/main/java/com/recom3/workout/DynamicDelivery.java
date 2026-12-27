@@ -8,7 +8,9 @@ final class DynamicDelivery {
         LOCAL("Saved locally"), PENDING("Saved locally · pending"), SENDING("Sending to ICE3"),
         STORED("Stored in ICE3 · phone local"), INCOMPATIBLE("Receiver incompatible / no v2 reply"),
         TIMEOUT("ICE3 receipt timeout"), ERROR("ICE3 error · saved locally"),
-        OVERSIZED("Too large · saved locally");
+        OVERSIZED("Too large · saved locally"), CLOUD_STORED("Stored on Recom3 Web"),
+        LOGIN_REQUIRED("Web sign-in required · saved locally"), NO_WIFI("No Wi-Fi · saved locally"),
+        CLOUD_ERROR("Web retry pending · saved locally"), CLOUD_CONFLICT("Web conflict · saved locally");
         final String label;
         State(String label) { this.label = label; }
     }

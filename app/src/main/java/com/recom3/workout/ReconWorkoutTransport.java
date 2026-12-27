@@ -41,6 +41,43 @@ final class ReconWorkoutTransport implements SyncBatch.Transport, DynamicDeliver
         }, filter);
     }
 
+    /** A fresh bounded bridge probe, also usable on devices without the Recon service. */
+    boolean bridgeAvailable(long timeoutMs) throws IOException, InterruptedException {
+        final long epoch;
+        synchronized (link) { if (linkState != -1 && linkState != 2) return false; epoch = generation; }
+        final int request = request();
+        final Object lock = new Object(); final boolean[] reply = {false};
+        final long end = System.nanoTime() + Math.min(3000L, Math.max(1L, timeoutMs)) * 1000000L;
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            public void onReceive(Context ignored, Intent intent) {
+                try {
+                    WorkoutWire frame = WorkoutWire.decode(intent.getByteArrayExtra("message"));
+                    synchronized (lock) {
+                        if (live(epoch) && System.nanoTime() < end && frame.request == request
+                                && WorkoutWire.CAPABILITIES_RESULT.equals(intent.getAction())
+                                && WorkoutWire.CAPABILITIES_RESULT.equals(frame.action) && "com.recom3.snow3".equals(frame.sender)
+                                && frame.info.isEmpty() && java.util.Arrays.equals(frame.data, WorkoutWire.CAPABILITIES_JSON.getBytes("UTF-8"))) {
+                            reply[0] = true; lock.notifyAll();
+                        }
+                    }
+                } catch (IOException invalid) { /* No valid bridge. */ }
+                catch (RuntimeException invalid) { /* No valid bridge. */ }
+            }
+        };
+        context.registerReceiver(receiver, new IntentFilter(WorkoutWire.CAPABILITIES_RESULT));
+        try {
+            sendObject(context, new WorkoutWire(request, "com.recom3.workout", WorkoutWire.CAPABILITIES, "", new byte[0]));
+            synchronized (lock) {
+                while (!reply[0] && live(epoch)) {
+                    long remaining = (end - System.nanoTime()) / 1000000L;
+                    if (remaining <= 0) break;
+                    lock.wait(Math.min(50L, remaining));
+                }
+                return reply[0] && live(epoch) && System.nanoTime() < end;
+            }
+        } finally { context.unregisterReceiver(receiver); }
+    }
+
     /** No capability cache: each result probes the current observable stock connection epoch. */
     public DynamicDelivery.State deliver(final DynamicResults.Entry entry, final DynamicDelivery.Attempt attempt,
                                          long timeoutMs) throws IOException, InterruptedException {
@@ -137,6 +174,7 @@ final class ReconWorkoutTransport implements SyncBatch.Transport, DynamicDeliver
     public boolean sendAndAwait(final SyncQueue.Entry entry, final int request, long timeoutMs)
             throws IOException, InterruptedException {
         if (Looper.myLooper() == Looper.getMainLooper()) throw new IllegalStateException("Sync must run off the main thread");
+        synchronized (link) { if (linkState != -1 && linkState != 2) return false; }
         final Object lock = new Object();
         final boolean[] received = {false};
         BroadcastReceiver receiver = new BroadcastReceiver() {
