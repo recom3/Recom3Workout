@@ -21,13 +21,14 @@ Web, dependency, service, workflow or deployment changes are included.
 2. Pause Workout, open the menu and choose **Sign in to Recom3 Web (Wi-Fi)**.
 3. Enter the existing account email/password using a device or paired keyboard.
    **Sign in & enable Wi-Fi** explicitly enables upload of pending local results
-   to this account. The native form scrolls and accepts normal DPAD/OK navigation.
+   to this account. Optionally enable **Remember account (encrypted)** on supported
+   devices before signing in. The native form scrolls and accepts DPAD/OK navigation.
 4. Workout tries ICE3 first. If it cannot obtain a bridge receipt, it tries HTTPS
    when active connectivity is Wi-Fi. No separate mobile-data route is used.
 5. A downloaded routine uses the existing review screen. OK accepts its complete
    snapshot; an active workout retains its goals. Back leaves it for later.
 6. **Sync now** retries results and checks the routine; **Sign out** removes the
-   token and retains all workout data and historical receipts.
+   token and any remembered account, retaining all workout data and historical receipts.
 
 A summary needing credentials displays **Web sign-in required · saved locally**;
 its brief notice points to the menu. Login is not opened automatically during a
@@ -59,8 +60,9 @@ contains `user_id` and `exp`; those claims scope local state and determine when 
 ask for sign-in. This client does not validate JWT signatures itself or authorize
 owners from claims: the HTTPS server validates the bearer on every private call.
 No owner field is added to result or routine JSON. The existing login provides no
-usable refresh token: expiry or HTTP 401 requires another login. A lost login
-response does not persist credentials.
+usable refresh token: expiry or HTTP 401 requires another login. Remembered fields
+can fill that form but do not silently submit it. A lost login response does not
+replace a remembered account.
 
 The token is stored under app-private `files/web-account/token`, with atomic
 write/recovery. The manifest disables backups. Nothing writes credentials to CSV,
@@ -176,7 +178,7 @@ are modified. The fixed API origin and bearer/redirect rules are unchanged.
 With the same corrected trust factory on the physical Blade, the anonymous HTTPS
 request returned **401**, as expected without a token. This establishes trusted
 HTTPS reachability to the API. It does not establish correct account credentials,
-authenticated login, a downloaded routine or a stored real workout. Those remain
+authenticated login, a downloaded routine or a stored real workout. Those are
 separate user tests. The account screen now distinguishes TLS failures from its
 generic connection/account error. Original Jet TLS acceptance remains untested.
 
@@ -185,4 +187,74 @@ trust-composition checks, including preservation of global SSL/hostname defaults
 platform trust, rejection of unrelated CA paths, missing chain/auth data and
 delegation failures. The APK compiles against API 16, retains its signing
 certificate and verifies v1 without testOnly/debuggable. It was installed with
-data-preserving replacement on the authorized Blade. Real login is still pending.
+data-preserving replacement on the authorized Blade. In a subsequent user login,
+the account screen displayed **Web routine saved** and returning to Workout showed
+the four-exercise routine review. This confirms authenticated routine download on
+that Blade; token persistence across a process restart and result upload were not
+checked in that user test. No account identifiers or credentials were captured.
+
+## Optional remembered account
+
+Version **0.1.19 / code 20** adds an unchecked-by-default **Remember account
+(encrypted)** checkbox. Type the account once, enable the option and sign in.
+Only a successful authenticated response can save new remembered fields; failed
+or interrupted authentication retains the previous successful remembered account.
+A storage error after successful authentication is reported as **Signed in ·
+could not remember account**, since the bearer is already stored.
+
+On reopening this screen, a supported device decrypts the saved fields on its
+worker, fills the email/masked password and focuses Sign in. Loading never sends
+the password automatically. After token expiry the user still explicitly presses
+Sign in. Autofill is discarded if the Activity is no longer foreground, and its
+password field is cleared on pause. View state and screenshots remain disabled
+for this account screen. Java/UI strings and provider buffers cannot guarantee
+complete heap erasure; temporary password/key byte arrays are cleared where owned.
+
+Unchecking the option erases the saved account immediately and clears the password
+field. **Forget saved account** also clears both visible fields, retaining the
+current bearer. **Sign out** clears the bearer and remembered account, even
+attempting credential removal if token removal fails; errors are explicit.
+Workouts, receipts, CSVs, calibration and downloaded routines are not deleted.
+Process-local action generations prevent a late authentication response from
+restoring forgotten credentials or replacing a newer remembered account.
+
+Both remembered fields are encoded inside the app-private
+`files/web-account/remembered.enc` record. Standard JCA/JCE providers perform
+AES-128-GCM authenticated encryption with a fresh 96-bit nonce and fresh AES key
+per save. An app-scoped, non-exported 2048-bit RSA key in AndroidKeyStore wraps the
+AES key using RSA/ECB/PKCS1Padding for legacy Android compatibility. RSA is only
+used to wrap that random key. The bounded, versioned envelope contains ciphertext,
+nonce and wrapped key; there is no hardcoded secret or plaintext username/password
+fallback. Provider decryption is verified before replacing a previous record;
+atomic writes/readback use SyncFiles. Forget commits an empty record and deletes
+the Keystore alias; key-deletion failure is reported. Missing/invalidated keys,
+corrupt records or unsupported crypto require forgetting/re-entering the account,
+never replacing its key silently on read.
+
+The wrapping key is created through the OS Keystore provider; hardware backing is
+not assumed. Modern Android uses KeyGenParameterSpec encryption/decryption
+purposes; API 19–22 uses the legacy KeyPairGeneratorSpec. The
+[Keystore key-pair API](https://developer.android.com/reference/android/security/KeyPairGeneratorSpec)
+and [GCM parameters](https://developer.android.com/reference/javax/crypto/spec/GCMParameterSpec)
+have different platform minima. This implementation requires **API 19+**, a
+present AndroidKeyStore provider and supported GCM operations; reflection keeps
+optional types off the API-16 linking path. The original API 16 Jet can still
+authenticate/store its token, but the remembering checkbox is disabled. A vendor
+provider may still reject a key operation; failure never stores plaintext.
+
+The existing bearer remains a separate app-private token file with its previous
+storage protection, not an encrypted vault field. Backups remain disabled; no
+credential data is written to external storage, preferences, bundles, intents,
+CSV, result payloads or logs. Encryption does not claim protection against a
+rooted device, a compromised application process or an already unlocked session.
+No device-wide CA/Keystore configuration, account server or refresh protocol is
+changed by this feature.
+
+Local validation includes **493 checks**: 54 new synthetic checks alongside the
+previous 439. These cover successful-login gating, buffer cleanup, round trips, randomized
+records, invalid/corrupt/oversized records, unavailable/wrong keys, encrypted
+backup recovery, default-off/opt-out, logout failure handling, key deletion and
+retention of tokens/workouts during Forget. The app compiles against API 16.
+The native Blade Keystore save/reopen path and checkbox usability remain pending:
+the user requested that Workout stay closed and the display remain off during
+preparation, so this candidate has not been installed or opened on the device.

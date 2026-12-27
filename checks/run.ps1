@@ -23,8 +23,9 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
     "$source/CsvFields.java" "$source/DynamicSessionCsv.java" "$source/JsonText.java" `
     "$source/DynamicDelivery.java" "$source/DynamicWorkoutJson.java" "$source/DynamicResults.java" "$source/WorkoutNavigation.java" `
     "$source/CloudAccount.java" "$source/CloudReceipts.java" "$source/CloudApi.java" "$source/WorkoutTls.java" "$source/WorkoutTrust.java" `
+    "$source/RememberedAccount.java" "$source/RememberedLogin.java" `
     "$PSScriptRoot/WorkoutChecks.java" "$PSScriptRoot/ReplayRecording.java" "$PSScriptRoot/SessionChecks.java" `
-    "$PSScriptRoot/SyncChecks.java" "$PSScriptRoot/TemplateChecks.java" "$PSScriptRoot/DynamicChecks.java" "$PSScriptRoot/TrustChecks.java"
+    "$PSScriptRoot/SyncChecks.java" "$PSScriptRoot/TemplateChecks.java" "$PSScriptRoot/DynamicChecks.java" "$PSScriptRoot/TrustChecks.java" "$PSScriptRoot/RememberedAccountChecks.java"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & "$Jdk/bin/java.exe" -ea -cp $out com.recom3.workout.WorkoutChecks
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -33,6 +34,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & "$Jdk/bin/java.exe" -ea -cp $out com.recom3.workout.SyncChecks $out
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & "$Jdk/bin/java.exe" -ea -cp $out com.recom3.workout.TrustChecks
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& "$Jdk/bin/java.exe" -ea -cp $out com.recom3.workout.RememberedAccountChecks $out
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & "$Jdk/bin/java.exe" -ea -cp $out com.recom3.workout.TemplateChecks $out $PSScriptRoot
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -3,7 +3,7 @@ package com.recom3.workout;
 import java.io.*;
 import java.util.Map;
 
-/** App-private bearer credentials. Passwords never reach disk or the result outbox. */
+/** App-private bearer token; optional encrypted login fields are handled by RememberedAccount. */
 final class CloudAccount {
     static final class Login {
         final String token, owner;
