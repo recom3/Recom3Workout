@@ -7,5 +7,9 @@
         <item name="android:windowBackground">@color/workout_background</item>
         <item name="android:colorBackground">@color/workout_background</item>
     </style>
+    <style name="WorkoutAccountTheme" parent="android:Theme.Holo.Light.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/workout_background</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
 </resources>
 

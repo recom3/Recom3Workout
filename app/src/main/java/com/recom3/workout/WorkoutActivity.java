@@ -25,7 +25,7 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
     private static final String TAG = "Recom3Workout";
     private static final String[] ACTIONS = {
             "Workout setup", "Add a rep", "Subtract a rep", "Reset reps", "Next set",
-            "Diagnostics", "Calibration", "Export CSV", "New workout", "Replace synced routine", "Review synced routine", "Retry saved results"
+            "Diagnostics", "Calibration", "Export CSV", "New workout", "Replace synced routine", "Review synced routine", "Retry saved results", "Recom3 Web account / sync"
     };
     private static final Profile.Setting[] SETTINGS = Profile.Setting.values();
     private final Handler handler = new Handler();
@@ -34,6 +34,9 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
             render();
             handler.postDelayed(this, 125);
         }
+    };
+    private final Runnable webRetry = new Runnable() {
+        public void run() { if (sync != null) sync.retrySaved(); handler.postDelayed(this, 60000); }
     };
 
     private WorkoutHud hud;
@@ -175,6 +178,7 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
         register(gyro);
         if (session.started()) exportSession();
         handler.post(refresh);
+        handler.post(webRetry);
     }
 
     private void register(SensorStream stream) {
@@ -184,6 +188,7 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
 
     @Override protected void onPause() {
         handler.removeCallbacks(refresh);
+        handler.removeCallbacks(webRetry);
         if (sensors != null) sensors.unregisterListener(this);
         accel.registered = gyro.registered = false;
         stopRecording();
@@ -411,6 +416,9 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
                 sync.retrySaved();
                 message = "Saved results retry queued";
                 break;
+            case 12:
+                startActivity(new android.content.Intent(this, WebAccountActivity.class));
+                return;
             default: return;
         }
         flashUntil = 0;
@@ -658,6 +666,7 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
                 ACTIONS[8] = routineAvailable ? "New workout · synced routine" : "New workout";
                 ACTIONS[11] = "Retry results · " + (session.legacy() ? sync.state(session.id).toString()
                         : sync.dynamicState(session.id).label);
+                ACTIONS[12] = sync.web().signedIn() ? "Recom3 Web account / sync" : "Sign in to Recom3 Web (Wi-Fi)";
                 hud.menu(ACTIONS, menuIndex);
                 break;
             case SETUP:
@@ -673,12 +682,16 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
             case SUMMARY:
                 SyncQueue.State syncState = sync.state(session.id);
                 hud.summary(session, csvReady, syncState == SyncQueue.State.SYNCED, routineAvailable, routineApplied, summaryPage);
-                if (!session.legacy()) hud.resultStatus(sync.dynamicState(session.id).label);
+                hud.resultStatus(session.legacy() ? sync.legacyStatus(session.id) : sync.dynamicState(session.id).label);
+                if (!session.legacy() && sync.dynamicState(session.id) == DynamicDelivery.State.LOGIN_REQUIRED
+                        && !(session.id + ":web-login").equals(syncNotice)) {
+                    syncNotice = session.id + ":web-login";
+                    android.widget.Toast.makeText(this, "Wi-Fi sync: Menu > Sign in to Recom3 Web", android.widget.Toast.LENGTH_SHORT).show();
+                }
                 String notice = session.id + ":" + syncState;
                 if (session.legacy() && !notice.equals(syncNotice) && syncState != SyncQueue.State.PENDING) {
                     syncNotice = notice;
-                    android.widget.Toast.makeText(this, syncState == SyncQueue.State.SYNCED
-                            ? "Workout stored locally in ICE3 on the phone." : "Workout saved. ICE3 sync pending.",
+                    android.widget.Toast.makeText(this, sync.legacyStatus(session.id),
                             android.widget.Toast.LENGTH_SHORT).show();
                 }
                 break;

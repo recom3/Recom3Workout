@@ -19,7 +19,15 @@ final class TemplateService {
                 || !(WorkoutWire.TEMPLATE.equals(frame.action) || dynamic) || !frame.info.matches("[a-f0-9]{64}")
                 || frame.data.length > WorkoutTemplate.MAX_WIRE || !frame.info.equals(WorkoutWire.sha256(frame.data)))
             throw TemplateJson.invalid();
-        WorkoutTemplate template = dynamic ? DynamicRoutine.parse(frame.data) : WorkoutTemplate.parse(frame.data);
+        WorkoutTemplate stored = accept(frame.data, dynamic, nowMs, false);
+        return new WorkoutWire(frame.request, "com.recom3.workout", dynamic ? WorkoutWire.ROUTINE_V2_STORED : WorkoutWire.TEMPLATE_STORED,
+                frame.info, stored.receipt());
+    }
+    WorkoutTemplate receiveDirect(byte[] bytes, long nowMs, boolean newOwner) throws IOException {
+        return accept(bytes, true, nowMs, newOwner);
+    }
+    private WorkoutTemplate accept(byte[] bytes, boolean dynamic, long nowMs, boolean newOwner) throws IOException {
+        WorkoutTemplate template = dynamic ? DynamicRoutine.parse(bytes) : WorkoutTemplate.parse(bytes);
         if (dynamic) {
             if (profiles == null) throw new IOException("Calibration storage unavailable");
             for (Exercise exercise : template.catalog.exercises()) {
@@ -34,12 +42,12 @@ final class TemplateService {
             replace = armedAt >= 0 && nowMs >= armedAt && nowMs - armedAt < 120000;
             token = generation;
         }
+        if (newOwner && !replace) throw new IOException("template_owner_replacement_required");
         WorkoutTemplate stored = store.accept(template, replace);
         // A retry of an identical record also receives a read-verified receipt, without rewriting.
         if (!stored.hash.equals(template.hash)) throw new IOException("template_readback_failed");
         latest = stored;
         synchronized (this) { if (replace && token == generation) armedAt = -1; }
-        return new WorkoutWire(frame.request, "com.recom3.workout", dynamic ? WorkoutWire.ROUTINE_V2_STORED : WorkoutWire.TEMPLATE_STORED,
-                frame.info, stored.receipt());
+        return stored;
     }
 }

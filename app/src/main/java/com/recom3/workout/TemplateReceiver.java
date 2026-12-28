@@ -29,6 +29,9 @@ public final class TemplateReceiver extends BroadcastReceiver {
         service(context).allowReplacement(SystemClock.elapsedRealtime());
     }
     static WorkoutTemplate latest(Context context) { return service(context).latest(); }
+    static WorkoutTemplate receiveDirect(Context context, byte[] bytes, boolean newOwner) throws IOException {
+        return service(context).receiveDirect(bytes, SystemClock.elapsedRealtime(), newOwner);
+    }
     @Override public void onReceive(Context context, Intent intent) {
         if (!WorkoutWire.TEMPLATE.equals(intent.getAction()) && !WorkoutWire.ROUTINE_V2.equals(intent.getAction())) return;
         final byte[] bytes;

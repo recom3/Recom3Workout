@@ -1,6 +1,18 @@
 # Recom3Workout
 
-An offline workout HUD for the original Recon Jet. It counts candidate pull-ups, squats and push-ups from the goggles' motion. Each exercise has its own locally saved profile. The included profiles are experimental and unvalidated against real exercises.
+An offline workout HUD for Android smart glasses, originally developed for the Recon Jet. **Version 0.1.20 expands compatibility to other Android glasses, including the Vuzix Blade**, through direct Wi-Fi synchronization and a native account screen. It counts candidate pull-ups, squats and push-ups from the goggles' motion, and supports data-defined exercises with separate local profiles. Counting profiles remain experimental and require validation on each device.
+
+## Device compatibility
+
+The original Recon Jet remains supported on **Android 4.1.2 / API 16**. This version also allows glasses without the Recon/ICE3 bridge to communicate directly with Recom3 over Wi-Fi: download routines, review their targets and upload saved results through the existing API. The workout itself remains usable offline after downloading a routine. ICE3 remains the first synchronization route when its bridge is available.
+
+| Device | Compatibility and verification |
+| --- | --- |
+| Recon Jet, Android 4.1.2 / API 16 | Original workout HUD, local profiles, CSV and Recon OBJECT integration are retained. The APK still compiles against API 16. Password remembering is unavailable on API 16; the persistent-token login remains available. |
+| Vuzix Blade, Android 5.1.1 / API 22 | Installation, app launch, trusted HTTPS, account login, routine download/review, encrypted remembered-account restoration across an update/process restart, and automatic return to Workout after login have been checked on a physical device. |
+| Other Android smart glasses | Supported as portability targets when compatible with the minimum Android version, network/TLS requirements and available input/sensors. Each model needs its own hardware validation. |
+
+On Blade, use the native account form with a compatible external keyboard/mouse as needed. Full touchpad/gesture integration and exercise-counting accuracy on Blade have not been validated. Motion profiles must be calibrated for the glasses and how they are worn; Recon Jet calibration does not establish Blade accuracy. Direct result upload is implemented and covered by synthetic tests, but a real Blade workout upload has not yet been verified. See [Wi-Fi/account behavior and device validation](docs/direct-wifi-sync.md).
 
 ## HUD preview
 
@@ -18,7 +30,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.recom3.workout/.WorkoutActivity
 ```
 
-The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The test APK for version 0.1.15 / code 16 is available locally at `build/installer/Recom3Workout-0.1.15-api16.apk`.
+The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.20 / code 21 is available locally at `build/installer/Recom3Workout-0.1.20-api16.apk`. Building it does not install it or authorize a device update.
 
 Recom3Workout also provides a RIF installation package through the private release workflow. Distribution artifacts are generated locally and are not automatically installed or published. The catalog thumbnail is a transparent 64 × 64 PNG in `docs/recom3workout.png`.
 
@@ -42,6 +54,20 @@ Workout now supports bounded routines with 1–8 data-defined repetition exercis
 
 Version **0.1.15 / code 16** connects the existing dynamic-result outbox to Recon OBJECT. Each result first requires the exact ICE3 capability response, then a matching durable receipt for the original saved bytes. **Stored in ICE3** means local phone storage; server upload is independent. Menu → **Retry results** retries saved results without starting another workout. Oversized, incompatible, timed-out or failed deliveries remain local. See [the result negotiation and receipt contract](docs/results-v2-sync.md). The existing ICE3 v1 circuit and routine acceptance are preserved. See [the exact development contract, storage and limitations](docs/dynamic-exercises.md). No new server endpoint or downloaded executable code is involved. This release does not establish Dips detection accuracy.
 
+## Optional direct Wi-Fi synchronization (0.1.16 / code 17)
+
+The offline workout remains available without a login. **Menu → Sign in to Recom3 Web (Wi-Fi)** opens a native email/password form. Signing in explicitly enables pending-result upload to that account and saves its bearer token privately; remembering a password is separately opt-in on supported devices. ICE3 remains the first route. When its bridge does not respond and the glasses have active Wi-Fi, Workout uses the existing Recom3 HTTPS API to download the negotiated dynamic routine and upload original v1/v2 result bytes. New routines still require the existing review/acceptance screen and never replace an active workout.
+
+The account screen includes **Sync now** and **Sign out**. Startup, completion, connectivity changes and a foreground one-minute retry trigger bounded attempts. A successful cloud receipt displays **Stored on Recom3 Web**, separately from **Stored in ICE3 · phone local**. Expired credentials require sign-in again; results remain local. See [Wi-Fi fallback, account boundaries and validation](docs/direct-wifi-sync.md) for conflict recovery and device limitations. The client now runs on Blade with the account flow described below; broader launcher/touchpad integration, device-specific exercise detection and real result upload remain separate validation work.
+
+Version **0.1.17 / code 18** gives the account form explicit light input backgrounds, dark text, larger lettering and a visible focus outline. Its separate Holo Light theme supplies a matching cursor and buttons while leaving the workout HUD unchanged. Fullscreen extracted editing is disabled; the external keyboard can type without opening the soft keyboard automatically. This addresses a Blade report of focused fields with unreadable input. Broader physical-control and keyboard validation remains pending.
+
+Version **0.1.18 / code 19** adds the verified public ISRG Root X1 CA to Workout's HTTPS trust, alongside the device's existing roots. A Blade API 22 test identified a missing trust anchor; an anonymous request using the corrected client then reached the API and received the expected HTTP 401. Certificate-chain, validity and hostname checks remain enabled. A subsequent user login downloaded a routine and opened its existing review screen. Real result upload remains unverified. See [the certificate source and scope](docs/direct-wifi-sync.md#legacy-android-https-trust).
+
+Version **0.1.19 / code 20** adds **Remember account (encrypted)**. It is off by default and stores both fields only after successful sign-in. On a supported device, reopening the account screen fills the email and masked password; press Sign in to authenticate again when needed. Unchecking the option or choosing **Forget saved account** erases the remembered fields while retaining the current token. **Sign out** removes both. The encrypted record uses an Android Keystore key; no plaintext password fallback is provided. Remembering is disabled on the original API 16 Jet, whose existing token-based login remains available. Keystore support requires API 19+ and compatible device providers. See [the storage and compatibility details](docs/direct-wifi-sync.md#optional-remembered-account).
+
+Version **0.1.20 / code 21** returns to Workout automatically after a successful sign-in. Authentication errors and remembering failures stay visible in the account screen. An authorized Blade API 22 test restored the remembered account after an app update/process restart, submitted through the normal autofilled form, and returned automatically to Workout. No credential fields were read or exported by the test. This validates the tested account flow; result upload and broader input/hardware compatibility remain separate checks.
+
 ## Controls
 
 The app accepts the same Select/OK key events as Recom3Ghost. Use the Jet's directional touchpad swipes or equivalent D-pad inputs. [Recon Jet owner manual](https://fccid.io/m/895259af0d76fda203311f4ed5b2657f051e1a39543cc581d18ee9abe695fe49.pdf)
@@ -56,6 +82,7 @@ The app accepts the same Select/OK key events as Recom3Ghost. Use the Jet's dire
 | Congrats | Left/Right or Up/Down changes summary pages. OK starts a new workout after CSV export succeeds. If export is pending, OK retries it. Back returns to the HUD for review. |
 | Routine review | Left/Right changes exercise (1/N is the first of N exercises), Up/Down scrolls sets, OK accepts the whole routine, Back keeps it for later. |
 | Replace synced routine | OK permits one valid incoming routine to replace the saved context for two minutes; Back cancels. The current workout stays unchanged. |
+| Recom3 Web account | Enter email/password and select Sign in & enable Wi-Fi. Optionally select Remember account (encrypted) on supported devices. DPAD/OK selects fields and buttons; the form scrolls. Sync now retries; Forget saved account removes the remembered fields; Sign out removes token and remembered fields while keeping workouts. Back returns. |
 
 Set completion saves the result, pauses counting and automatically prepares the next set with a zero counter. After the last set of an exercise, the app selects the next unfinished exercise in routine order, skipping completed exercises and wrapping as needed. The legacy cycle is Squats → Push-ups → Pull-ups → Squats. Press **OK** when ready to start each set. Left/Right can still select an exercise while paused. The fallback is three sets with targets of 8 pull-ups, 12 squats or 10 push-ups per set. Completed sets, exercise goals and the active workout survive relaunch. Keep the app in the foreground while detecting or recording.
 
