@@ -172,6 +172,7 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
 
     @Override protected void onResume() {
         super.onResume();
+        ((WorkoutApp) getApplication()).resumeBridge();
         try { latestTemplate = new TemplateStore(getFilesDir()).load(); }
         catch (IOException unreadable) { Log.w(TAG, "Saved routine unavailable; current session retained"); }
         register(accel);
@@ -187,6 +188,7 @@ public final class WorkoutActivity extends Activity implements SensorEventListen
     }
 
     @Override protected void onPause() {
+        ((WorkoutApp) getApplication()).pauseBridge();
         handler.removeCallbacks(refresh);
         handler.removeCallbacks(webRetry);
         if (sensors != null) sensors.unregisterListener(this);

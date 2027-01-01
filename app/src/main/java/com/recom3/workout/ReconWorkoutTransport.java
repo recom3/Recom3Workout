@@ -8,7 +8,7 @@ import android.os.Looper;
 import java.io.IOException;
 
 /** Uses the stock Recon OBJECT owner; never opens or replaces its Bluetooth sockets. */
-final class ReconWorkoutTransport implements SyncBatch.Transport, DynamicDelivery.Transport {
+final class ReconWorkoutTransport implements WorkoutBridge {
     static final String LINK_STATE = "HUD_STATE_CHANGED";
     private final Context context;
     private final Object link = new Object();
@@ -42,7 +42,7 @@ final class ReconWorkoutTransport implements SyncBatch.Transport, DynamicDeliver
     }
 
     /** A fresh bounded bridge probe, also usable on devices without the Recon service. */
-    boolean bridgeAvailable(long timeoutMs) throws IOException, InterruptedException {
+    public boolean bridgeAvailable(long timeoutMs) throws IOException, InterruptedException {
         final long epoch;
         synchronized (link) { if (linkState != -1 && linkState != 2) return false; epoch = generation; }
         final int request = request();

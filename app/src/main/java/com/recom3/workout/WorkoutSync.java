@@ -15,7 +15,7 @@ final class WorkoutSync implements SyncBatch.Observer {
     private final File files;
     private final SyncQueue queue;
     private final SyncBatch batch;
-    private final ReconWorkoutTransport transport;
+    private final WorkoutBridge transport;
     private final DynamicResults dynamic;
     private final DirectWebSync web;
     private final ConcurrentHashMap<String, Boolean> webStored = new ConcurrentHashMap<String, Boolean>();
@@ -41,9 +41,12 @@ final class WorkoutSync implements SyncBatch.Observer {
         queue = new SyncQueue(files);
         dynamic = new DynamicResults(files);
         web = api == null ? new DirectWebSync(context) : new DirectWebSync(context, api, wifi);
-        transport = new ReconWorkoutTransport(context, new Runnable() {
+        Runnable connected = new Runnable() {
             public void run() { retrySaved(); }
-        });
+        };
+        transport = context instanceof WorkoutBridge.Provider
+                ? ((WorkoutBridge.Provider) context).bridge(connected)
+                : new ReconWorkoutTransport(context, connected);
         batch = new SyncBatch(queue, new SyncBatch.Transport() {
             public boolean sendAndAwait(SyncQueue.Entry entry, int request, long timeoutMs) throws IOException, InterruptedException {
                 if (web.confirmed(entry.id, entry.hash)) { webStored.put(entry.id, true); return true; }

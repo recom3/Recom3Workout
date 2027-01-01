@@ -29,6 +29,9 @@ public final class TemplateReceiver extends BroadcastReceiver {
         service(context).allowReplacement(SystemClock.elapsedRealtime());
     }
     static WorkoutTemplate latest(Context context) { return service(context).latest(); }
+    static WorkoutWire receiveBlade(Context context, WorkoutWire frame) throws IOException {
+        return service(context).receive(frame, SystemClock.elapsedRealtime());
+    }
     static WorkoutTemplate receiveDirect(Context context, byte[] bytes, boolean newOwner) throws IOException {
         return service(context).receiveDirect(bytes, SystemClock.elapsedRealtime(), newOwner);
     }
@@ -39,6 +42,7 @@ public final class TemplateReceiver extends BroadcastReceiver {
         catch (RuntimeException invalid) { return; }
         if (bytes == null || bytes.length == 0 || bytes.length > WorkoutWire.MAX_FRAME) return;
         final Context app = context.getApplicationContext();
+        if (app instanceof WorkoutBridge.Provider && ((WorkoutBridge.Provider) app).usesBlade()) return;
         final PendingResult pending = goAsync();
         try {
             WORKER.execute(new Runnable() {

@@ -46,9 +46,11 @@ New-Item -ItemType Directory -Force -Path $hostOut | Out-Null
 $stubs = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'host-android') -Filter '*.java' -Recurse | Select-Object -ExpandProperty FullName)
 & "$Jdk/bin/javac.exe" -encoding UTF-8 -source 1.7 -target 1.7 -cp $out -d $hostOut @stubs `
     "$source/WorkoutSync.java" "$source/ReconWorkoutTransport.java" "$source/TemplateReceiver.java" "$source/LocalProfiles.java" `
-    "$source/DirectWebSync.java" `
+    "$source/DirectWebSync.java" "$source/WorkoutBridge.java" "$source/BladeExchange.java" "$PSScriptRoot/BladeChecks.java" `
     "$source/SensorStream.java" "$source/CsvRecording.java" "$source/WorkoutHud.java" `
     "$PSScriptRoot/DynamicTransportChecks.java" "$PSScriptRoot/TemplateBroadcastChecks.java" "$PSScriptRoot/DynamicHudChecks.java" "$PSScriptRoot/CloudChecks.java"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& "$Jdk/bin/java.exe" -ea -cp "$hostOut;$out" com.recom3.workout.BladeChecks
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & "$Jdk/bin/java.exe" -ea -cp "$hostOut;$out" com.recom3.workout.DynamicTransportChecks $out
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
