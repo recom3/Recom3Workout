@@ -2,6 +2,16 @@
 
 An offline workout HUD for Android smart glasses, originally developed for the Recon Jet. **Version 0.1.20 expands compatibility to other Android glasses, including the Vuzix Blade**, through direct Wi-Fi synchronization and a native account screen. It counts candidate pull-ups, squats and push-ups from the goggles' motion, and supports data-defined exercises with separate local profiles. Counting profiles remain experimental and require validation on each device.
 
+## ICE3V on Vuzix · 0.1.21 / code 22
+
+Workout selects its phone transport by Android manufacturer or brand. Recon devices retain the stock OBJECT service. Vuzix devices use secure Bluetooth Classic with a paired phone selected in the account screen. Direct Wi-Fi remains available without a phone.
+
+1. Pair the glasses and phone for Bluetooth Classic. In ICE3V, open **Blade Workout** and select the paired glasses. Confirm the account on the phone before transferring results.
+2. In Workout, open the last menu item, **Recom3 Web account / sync** or **Sign in to Recom3 Web (Wi-Fi)**. Choose **Choose ICE3V phone** and select the paired phone. A web login on the glasses is optional.
+3. Keep Workout visible to receive routines. Review the saved routine before accepting it. Choose **Wi-Fi only** to forget the phone selection.
+
+Workout reconnects while the HUD or account screen is visible. Android may pause the connection when the screen sleeps. An ICE3V receipt confirms phone storage. Server confirmation follows the existing upload flow. See [Bluetooth behavior and checks](docs/ice3v.md).
+
 ## Device compatibility
 
 The original Recon Jet remains supported on **Android 4.1.2 / API 16**. This version also allows glasses without the Recon/ICE3 bridge to communicate directly with Recom3 over Wi-Fi: download routines, review their targets and upload saved results through the existing API. The workout itself remains usable offline after downloading a routine. ICE3 remains the first synchronization route when its bridge is available.
@@ -30,7 +40,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.recom3.workout/.WorkoutActivity
 ```
 
-The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The candidate APK for version 0.1.20 / code 21 is available locally at `build/installer/Recom3Workout-0.1.20-api16.apk`. Building it does not install it or authorize a device update.
+The package is `com.recom3.workout`. Application updates must retain the existing package and signing identity. The standalone build writes `app/build/outputs/apk/debug/app-debug.apk`. Building it does not install it or authorize a device update.
 
 Recom3Workout also provides a RIF installation package through the private release workflow. Distribution artifacts are generated locally and are not automatically installed or published. The catalog thumbnail is a transparent 64 × 64 PNG in `docs/recom3workout.png`.
 

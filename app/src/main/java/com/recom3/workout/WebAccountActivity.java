@@ -39,6 +39,7 @@ public final class WebAccountActivity extends Activity {
         LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(12, 4, 12, 8);
         scroll.setBackgroundColor(android.graphics.Color.rgb(8, 29, 39)); scroll.addView(form);
         TextView title = text("RECOM3 WEB · WI-FI FALLBACK", 17); form.addView(title);
+        ((WorkoutApp) getApplication()).addPhonePicker(this, form);
         form.addView(text("ICE3 first. Sign in to send pending results to this account and download its routine over Wi-Fi.", 13));
         form.addView(text("Email", 14));
         email = input("Recom3 email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -180,7 +181,14 @@ public final class WebAccountActivity extends Activity {
         status.setText(error.isEmpty() ? (web.signedIn() ? "Account " + web.owner() + " · " : "") + web.status() : error);
         logout.setEnabled(!busy && !web.owner().isEmpty());
     }
-    @Override protected void onResume() { super.onResume(); foreground = true; controls(); loadRemembered(); handler.postDelayed(refresh, 1000); }
-    @Override protected void onPause() { foreground = false; loaded = false; handler.removeCallbacks(refresh); password.setText(""); super.onPause(); }
+    @Override protected void onResume() {
+        super.onResume();
+        ((WorkoutApp) getApplication()).resumeBridge();
+        foreground = true; controls(); loadRemembered(); handler.postDelayed(refresh, 1000);
+    }
+    @Override protected void onPause() {
+        ((WorkoutApp) getApplication()).pauseBridge();
+        foreground = false; loaded = false; handler.removeCallbacks(refresh); password.setText(""); super.onPause();
+    }
     @Override protected void onDestroy() { worker.shutdown(); super.onDestroy(); }
 }
